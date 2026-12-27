@@ -26,4 +26,31 @@ class MainActivity : AppCompatActivity() {
             setText(prefs.getString("key", ""))
         }
         model = EditText(this).apply { setText(prefs.getString("model", "gemini-3.8-flash")) }
-        box.addView(key); box
+        box.addView(key); box.addView(model)
+        box.addView(Button(this).apply {
+            text = "1. Turn on Accessibility"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        })
+        box.addView(Button(this).apply {
+            text = "2. Bolo"
+            textSize = 24f
+            setOnClickListener {
+                prefs.edit().putString("key", key.text.toString().trim())
+                    .putString("model", model.text.toString().trim()).apply()
+                startActivityForResult(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN"), 7)
+            }
+        })
+        setContentView(box)
+        requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE), 1)
+    }
+
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        val said = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
+        val agent = Agent.instance
+        if (agent == null) Toast.makeText(this, "Turn on Accessibility first", Toast.LENGTH_LONG).show()
+        else agent.run(said, key.text.toString().trim(), model.text.toString().trim())
+    }
+}
